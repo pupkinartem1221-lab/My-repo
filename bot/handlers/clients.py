@@ -10,7 +10,7 @@ from ..keyboards import (BLUE, BTN_CLIENTS, BTN_NEW_CLIENT, GREEN, RED, back_btn
                          copy_btn, danger_btn, home_btn, kb, main_btn, pager, url_btn)
 from ..notify import notify_admins, notify_user
 from ..ui import show
-from ..utils import (CLIENT_STATUSES, clip, esc, fit, fmt_money, fmt_short, is_admin, like_escape, messenger_links,
+from ..utils import (CLIENT_STATUSES, clean_phone, clip, esc, fit, fmt_money, fmt_short, is_admin, like_escape, messenger_links,
                      now, user_label, user_name)
 from ..rules import RECEIPT_REQUIRED, set_status
 from .requisites import req_copy_kb, req_for_client
@@ -480,9 +480,9 @@ async def new_client_name(message: Message, state: FSMContext):
 async def new_client_phone(message: Message, state: FSMContext, db: DB, user):
     data = await state.get_data()
     name = esc(data.get("name", ""))
-    phone = message.contact.phone_number if message.contact else " ".join(message.text.split())
-    digits = re.sub(r"\D", "", phone)
-    if not re.fullmatch(r"\+?[\d\s\-()]{7,25}", phone) or len(digits) < 7:
+    phone = clean_phone(message.contact.phone_number if message.contact else message.text)
+    digits = re.sub(r"[^0-9]", "", phone or "")
+    if phone is None:
         await show(message, f"➕ <b>{name}</b> · шаг 2 из 3\n\n❗ Это не похоже на телефон. Ещё раз:", cancel_kb())
         return
     warn = ""
