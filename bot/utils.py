@@ -2,6 +2,7 @@ import html
 import os
 import re
 import time
+import unicodedata
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
@@ -177,3 +178,17 @@ def day_range(d: date) -> tuple[int, int]:
 
 def today() -> date:
     return datetime.now(TZ).date()
+
+
+def clean_phone(raw: str | None) -> str | None:
+    """Телефон в аккуратном виде или None.
+    Телефоны, скопированные из «Контактов»/WhatsApp, часто содержат невидимые символы
+    (метки направления текста, неразрывные пробелы, «длинные» дефисы) — убираем их."""
+    s = unicodedata.normalize("NFKC", str(raw or ""))
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Cf")       # невидимые символы
+    s = re.sub(r"[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]", "-", s)       # разные тире → «-»
+    s = "".join(str(unicodedata.digit(ch)) if ch.isdigit() else ch for ch in s)  # любые цифры → 0-9
+    s = re.sub(r"[.\s]+", " ", s).strip()
+    if not re.fullmatch(r"\+?[0-9 \-()]{7,25}", s) or len(re.sub(r"[^0-9]", "", s)) < 7:
+        return None
+    return s

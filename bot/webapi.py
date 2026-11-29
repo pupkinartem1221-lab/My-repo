@@ -30,7 +30,7 @@ from .keyboards import btn, danger_btn, kb, main_btn, ok_btn
 from .reports import PERIODS, period
 from .rules import (RECEIPT_REQUIRED, blocks_delete, confirm_payment, delete_payment, payments_scope, reject_payment,
                     set_percent, set_status, worker_total)
-from .utils import (CLIENT_STATUSES, ROLES, TZ, day_range, deleted_req_label, esc, fmt_money, iban_ok, ipn_checksum_ok, is_admin,
+from .utils import (CLIENT_STATUSES, clean_phone, ROLES, TZ, day_range, deleted_req_label, esc, fmt_money, iban_ok, ipn_checksum_ok, is_admin,
                     like_escape, now, parse_money, today, user_name)
 
 log = logging.getLogger(__name__)
@@ -301,11 +301,11 @@ class Api:
         u, db = request["user"], self.db
         data = await self.body(request)
         name = " ".join(text(data.get("name"), 100).split())
-        phone = " ".join(text(data.get("phone"), 25).split())
+        phone = clean_phone(text(data.get("phone"), 40))
         comment = text(data.get("comment"), 1500).strip()[:1500]
         if not 1 <= len(name) <= 100:
             bad("Укажите имя (до 100 символов)")
-        if not re.fullmatch(r"\+?[\d\s\-()]{7,25}", phone) or len(re.sub(r"\D", "", phone)) < 7:
+        if phone is None:
             bad("Проверьте телефон")
         worker_id = u["id"]
         if is_admin(u) and data.get("worker_id"):
@@ -357,10 +357,10 @@ class Api:
         rid = c["requisite_id"]
         if "name" in data or "phone" in data:
             name = " ".join(text(data.get("name", c["name"]), 100).split())
-            phone = " ".join(text(data.get("phone", c["phone"] or ""), 25).split())
+            phone = clean_phone(text(data.get("phone", c["phone"] or ""), 40))
             if not 1 <= len(name) <= 100:
                 bad("Укажите имя (до 100 символов)")
-            if not re.fullmatch(r"\+?[\d\s\-()]{7,25}", phone) or len(re.sub(r"\D", "", phone)) < 7:
+            if phone is None:
                 bad("Проверьте телефон")
         if "status" in data:
             st = data["status"]
